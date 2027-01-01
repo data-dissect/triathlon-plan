@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="照你每週能練的天數，排 51.5 公里三鐵 12 週課表。資料只在你的裝置上計算。" />
-    <title>51.5 公里三鐵 12 週課表｜數據解剖室</title>
+    <meta
+      name="description"
+      content="照你每週能練的天數，排 51.5、113、226 公里三鐵課表。113 需先有基礎，226 是賽前最後 12 週。資料只在你的裝置上計算。"
+    />
+    <title>三鐵課表：51.5／113／226｜數據解剖室</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 22h4l3-8 4 14 3-10h6' stroke='%2356b4e9' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
@@ -14,14 +17,23 @@
   <body>
     <div class="wrap">
       <header class="site-header">
-        <h1>51.5 公里三鐵 12 週課表</h1>
+        <h1 id="page-title">51.5 公里三鐵 12 週課表</h1>
         <p class="header-lead">先數你一週能練幾天，再把課放進去。不用填成績、不用登入，不收任何資料。</p>
       </header>
 
       <section class="panel form-panel no-print">
         <div class="form-grid">
           <div class="form-col">
-            <h2>1. 每週能練幾天</h2>
+            <h2>1. 比賽距離</h2>
+            <div class="segmented" id="distance" role="group" aria-label="比賽距離">
+              <button type="button" data-value="51.5">51.5</button>
+              <button type="button" data-value="113">113</button>
+              <button type="button" data-value="226">226</button>
+            </div>
+            <p id="distance-why" class="hint"></p>
+          </div>
+          <div class="form-col">
+            <h2>2. 每週能練幾天</h2>
             <div class="segmented" id="count" role="group" aria-label="每週天數">
               <button type="button" data-value="3">3 天</button>
               <button type="button" data-value="4">4 天</button>
@@ -31,7 +43,7 @@
             <p id="days-why" class="hint"></p>
           </div>
           <div class="form-col">
-            <h2>2. 是星期幾</h2>
+            <h2>3. 是星期幾</h2>
             <div class="segmented weekdays" id="weekdays" role="group" aria-label="可練的星期">
               <button type="button" data-value="一">一</button>
               <button type="button" data-value="二">二</button>
@@ -44,13 +56,23 @@
             <p class="hint">比賽固定在第 12 週的星期日。</p>
           </div>
         </div>
+        <div id="prereq-box" class="prereq-box hidden">
+          <label class="prereq-label">
+            <input type="checkbox" id="prereq" />
+            <span id="prereq-text"></span>
+          </label>
+        </div>
       </section>
 
       <section class="panel disclaimers reminders-panel">
         <p data-text="notice"></p>
         <p data-text="openWater"></p>
-        <p data-text="medical"></p>
+        <p id="medical" data-text="medical"></p>
+        <p id="medical-226" class="hidden" data-text="medical226"></p>
         <p data-text="longer"></p>
+        <p id="hours-226" class="hidden" data-text="hours226"></p>
+        <p id="prereq-note" class="hidden"></p>
+        <p id="open-water-long" class="hidden" data-text="openWaterLong"></p>
       </section>
 
       <div id="input-alert" class="alert hidden" role="alert"></div>
@@ -67,7 +89,7 @@
         <section id="summary-strip" class="summary-strip panel" aria-label="建構週時數"></section>
 
         <section class="panel panel-schedule" id="schedule-panel">
-          <h2 class="week-schedule-title">12 週課表總表</h2>
+          <h2 class="week-schedule-title" id="schedule-title">12 週課表總表</h2>
           <div class="schedule-legend">
             <span class="day-legend quality">有「強」</span>
             <span class="day-legend long">騎完接跑</span>
@@ -76,6 +98,8 @@
             <span class="day-legend race">比賽</span>
           </div>
           <p class="hint schedule-warmup" data-text="design"></p>
+          <p class="hint schedule-warmup" id="design-long" data-text="designLong"></p>
+          <p class="hint schedule-warmup" data-text="raceWeek"></p>
           <p class="hint schedule-warmup no-print">點任一堂課，看為什麼這樣排。</p>
           <div id="weeks-container" class="master-scroll-wrap"></div>
         </section>
@@ -85,6 +109,7 @@
         <h2>臨時少一天怎麼辦</h2>
         <p data-text="cutOrder"></p>
         <p data-text="cutFloor"></p>
+        <p id="cut-long" class="hidden"></p>
         <p class="hint">刪減順序是頻道設計。</p>
       </section>
 
@@ -102,7 +127,7 @@
       </section>
 
       <footer class="site-footer no-print">
-        <p>數據解剖室・51.5 公里三鐵 12 週課表</p>
+        <p id="footer-title">數據解剖室・51.5 公里三鐵 12 週課表</p>
       </footer>
     </div>
 
