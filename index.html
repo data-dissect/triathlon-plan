@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="照你每週能練的天數，排 51.5 公里三鐵 12 週課表。資料只在你的裝置上計算。" />
+    <title>51.5 公里三鐵 12 週課表｜數據解剖室</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e293b'/%3E%3Cpath d='M6 22h4l3-8 4 14 3-10h6' stroke='%2356b4e9' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <h1>51.5 公里三鐵 12 週課表</h1>
+        <p class="header-lead">先數你一週能練幾天，再把課放進去。不用填成績、不用登入，不收任何資料。</p>
+      </header>
+
+      <section class="panel form-panel no-print">
+        <div class="form-grid">
+          <div class="form-col">
+            <h2>1. 每週能練幾天</h2>
+            <div class="segmented" id="count" role="group" aria-label="每週天數">
+              <button type="button" data-value="3">3 天</button>
+              <button type="button" data-value="4">4 天</button>
+              <button type="button" data-value="5">5 天</button>
+              <button type="button" data-value="6">6 天</button>
+            </div>
+            <p id="days-why" class="hint"></p>
+          </div>
+          <div class="form-col">
+            <h2>2. 是星期幾</h2>
+            <div class="segmented weekdays" id="weekdays" role="group" aria-label="可練的星期">
+              <button type="button" data-value="一">一</button>
+              <button type="button" data-value="二">二</button>
+              <button type="button" data-value="三">三</button>
+              <button type="button" data-value="四">四</button>
+              <button type="button" data-value="五">五</button>
+              <button type="button" data-value="六">六</button>
+              <button type="button" data-value="日">日</button>
+            </div>
+            <p class="hint">比賽固定在第 12 週的星期日。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel disclaimers reminders-panel">
+        <p data-text="notice"></p>
+        <p data-text="openWater"></p>
+        <p data-text="medical"></p>
+        <p data-text="longer"></p>
+      </section>
+
+      <div id="input-alert" class="alert hidden" role="alert"></div>
+      <div id="print-summary" class="print-only"></div>
+
+      <section id="results" class="hidden">
+        <div class="toolbar no-print results-toolbar">
+          <button type="button" id="btn-print">列印／存 PDF</button>
+          <button type="button" id="btn-excel">下載 Excel</button>
+        </div>
+
+        <div id="adjacent-warning" class="alert hidden" role="status"></div>
+
+        <section id="summary-strip" class="summary-strip panel" aria-label="建構週時數"></section>
+
+        <section class="panel panel-schedule" id="schedule-panel">
+          <h2 class="week-schedule-title">12 週課表總表</h2>
+          <div class="schedule-legend">
+            <span class="day-legend quality">有「強」</span>
+            <span class="day-legend long">騎完接跑</span>
+            <span class="day-legend easy">輕鬆</span>
+            <span class="day-legend rest">休息</span>
+            <span class="day-legend race">比賽</span>
+          </div>
+          <p class="hint schedule-warmup" data-text="design"></p>
+          <p class="hint schedule-warmup no-print">點任一堂課，看為什麼這樣排。</p>
+          <div id="weeks-container" class="master-scroll-wrap"></div>
+        </section>
+      </section>
+
+      <section class="panel">
+        <h2>臨時少一天怎麼辦</h2>
+        <p data-text="cutOrder"></p>
+        <p data-text="cutFloor"></p>
+        <p class="hint">刪減順序是頻道設計。</p>
+      </section>
+
+      <section class="panel channel-panel no-print">
+        <h2>這份課表怎麼來的？</h2>
+        <p>數據解剖室第 11 號。想用數據備賽，歡迎訂閱。</p>
+        <div class="channel-links">
+          <a id="subscribe-link" class="channel-link" target="_blank" rel="noopener noreferrer">訂閱數據解剖室</a>
+        </div>
+      </section>
+
+      <section class="panel references-panel" id="references">
+        <h2>參考文獻</h2>
+        <ol class="references-list" id="references-list"></ol>
+      </section>
+
+      <footer class="site-footer no-print">
+        <p>數據解剖室・51.5 公里三鐵 12 週課表</p>
+      </footer>
+    </div>
+
+    <div id="why-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="why-modal-title">
+      <div class="modal">
+        <h3 id="why-modal-title"></h3>
+        <div id="why-modal-body"></div>
+        <button type="button" class="close" id="why-close">關閉</button>
+      </div>
+    </div>
+
+    <script src="calc.js"></script>
+    <script src="why.js"></script>
+    <script src="xlsx.js"></script>
+    <script src="excel-export.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
