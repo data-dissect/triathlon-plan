@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="照你每週能練的天數，排 51.5、113、226 公里三鐵課表。113 需先有基礎，226 是賽前最後 12 週。資料只在你的裝置上計算。"
+      content="照你每週能練的天數，排 51.5、113、226 公里三鐵課表。可選填成績換算估計配速。113 需先有基礎，226 是賽前最後 12 週。資料只在你的裝置上計算。"
     />
     <title>三鐵課表：51.5／113／226｜數據解剖室</title>
     <link
@@ -18,7 +18,7 @@
     <div class="wrap">
       <header class="site-header">
         <h1 id="page-title">51.5 公里三鐵 12 週課表</h1>
-        <p class="header-lead">先數你一週能練幾天，再把課放進去。不用填成績、不用登入，不收任何資料。</p>
+        <p class="header-lead">先數你一週能練幾天，再把課放進去。成績可選填，只存在你的裝置，不用登入。</p>
       </header>
 
       <section class="panel form-panel no-print">
@@ -62,6 +62,62 @@
             <span id="prereq-text"></span>
           </label>
         </div>
+        <div class="intensity-box" id="intensity-box">
+          <h2>4. 我的強度（選填）</h2>
+          <p class="hint" data-text="intensityLead"></p>
+          <p class="hint" data-text="intensityExample"></p>
+          <div class="intensity-grid">
+            <div class="form-row">
+              <label for="swim-min">游泳 1 公里時間</label>
+              <div class="time-inputs">
+                <input id="swim-min" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="22" aria-label="游泳分" />
+                <span>分</span>
+                <input id="swim-sec" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="30" aria-label="游泳秒" />
+                <span>秒</span>
+              </div>
+              <p class="hint">一般範圍 10:00–60:00。虛構範例 22:30。</p>
+            </div>
+            <div class="form-row">
+              <label for="run-min">跑步 5 公里時間</label>
+              <div class="time-inputs">
+                <input id="run-min" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="25" aria-label="跑步分" />
+                <span>分</span>
+                <input id="run-sec" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="00" aria-label="跑步秒" />
+                <span>秒</span>
+              </div>
+              <p class="hint">一般範圍 13:00–60:00。虛構範例 25:00。</p>
+            </div>
+            <div class="form-row">
+              <label for="ftp">騎車 FTP（瓦）</label>
+              <input id="ftp" class="num-input" type="text" inputmode="decimal" placeholder="170" />
+              <label class="check-inline"><input type="checkbox" id="ftp-20" /> 這是 20 分鐘測驗功率，先乘 0.95</label>
+              <p class="hint">一般範圍 50–450 瓦。有直接 FTP 就用 FTP。虛構範例 170。</p>
+            </div>
+            <div class="form-row">
+              <label for="wkg">或推力體重比＋體重</label>
+              <div class="time-inputs">
+                <input id="wkg" class="num-input" type="text" inputmode="decimal" placeholder="2.5" aria-label="W/kg" />
+                <span>W/kg</span>
+                <input id="kg" class="num-input" type="text" inputmode="decimal" placeholder="68" aria-label="體重公斤" />
+                <span>公斤</span>
+              </div>
+              <p class="hint">一般範圍 W/kg 0.8–6.5、體重 35–160 公斤。只有 W/kg 時顯示 W/kg 區間。虛構範例 2.5 與 68。</p>
+            </div>
+            <div class="form-row">
+              <label for="run-hr">跑步最大心率（下／分）</label>
+              <input id="run-hr" class="num-input" type="text" inputmode="numeric" placeholder="185" />
+              <p class="hint">一般範圍 120–220。請填實測，不要用年齡估。虛構範例 185。</p>
+            </div>
+            <div class="form-row">
+              <label for="bike-hr">騎車閾值心率（下／分）</label>
+              <input id="bike-hr" class="num-input" type="text" inputmode="numeric" placeholder="160" />
+              <p class="hint">一般範圍 90–200。不要拿跑步心率來代。虛構範例 160。</p>
+            </div>
+          </div>
+          <p class="hint" data-text="intensityNoBikeFromRun"></p>
+          <p class="hint" data-text="intensityPrivacy"></p>
+          <button type="button" class="btn-secondary" id="btn-clear-intensity">清除這台裝置上的成績</button>
+        </div>
       </section>
 
       <section class="panel disclaimers reminders-panel">
@@ -70,13 +126,23 @@
         <p id="medical" data-text="medical"></p>
         <p id="medical-226" class="hidden" data-text="medical226"></p>
         <p data-text="longer"></p>
+        <p data-text="intensityEstimate"></p>
         <p id="hours-226" class="hidden" data-text="hours226"></p>
         <p id="prereq-note" class="hidden"></p>
         <p id="open-water-long" class="hidden" data-text="openWaterLong"></p>
       </section>
 
       <div id="input-alert" class="alert hidden" role="alert"></div>
+      <div id="intensity-alert" class="alert hidden" role="alert"></div>
+      <div id="intensity-warn" class="alert hidden" role="status"></div>
       <div id="print-summary" class="print-only"></div>
+      <section id="intensity-summary" class="panel hidden print-keep-zones" aria-label="我的強度估計">
+        <h2>我的強度（估計）</h2>
+        <p class="hint" data-text="intensityEstimate"></p>
+        <p class="hint" data-text="intensityStrong"></p>
+        <p class="hint" data-text="intensitySources"></p>
+        <ul id="intensity-summary-list" class="intensity-summary-list"></ul>
+      </section>
 
       <section id="results" class="hidden">
         <div class="toolbar no-print results-toolbar">
@@ -115,7 +181,7 @@
 
       <section class="panel channel-panel no-print">
         <h2>這份課表怎麼來的？</h2>
-        <p>數據解剖室第 11 號。想用數據備賽，歡迎訂閱。</p>
+        <p>數據解剖室第 11 號。<a href="https://youtu.be/g0hioOVI1uA" target="_blank" rel="noopener">看影片說明</a>。想用數據備賽，歡迎訂閱。</p>
         <div class="channel-links">
           <a id="subscribe-link" class="channel-link" target="_blank" rel="noopener noreferrer">訂閱數據解剖室</a>
         </div>
@@ -140,6 +206,7 @@
     </div>
 
     <script src="calc.js"></script>
+    <script src="intensity.js"></script>
     <script src="why.js"></script>
     <script src="xlsx.js"></script>
     <script src="excel-export.js"></script>

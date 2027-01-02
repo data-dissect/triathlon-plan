@@ -1,11 +1,23 @@
-/* global TriCalc, TriWhy, TriExcel */
+/* global TriCalc, TriWhy, TriExcel, TriIntensity */
 (function () {
   const SUBSCRIBE_URL = 'https://www.youtube.com/@datadissect?sub_confirmation=1';
+  const INTENSITY_FIELDS = [
+    'swim-min',
+    'swim-sec',
+    'run-min',
+    'run-sec',
+    'ftp',
+    'wkg',
+    'kg',
+    'run-hr',
+    'bike-hr',
+  ];
   const state = {
     distance: '51.5',
     count: 3,
     days: [...TriCalc.TEMPLATES[3].days],
     prereq: { 113: false, 226: false },
+    intensity: null,
   };
   const $ = (id) => document.getElementById(id);
 
@@ -56,7 +68,11 @@
     const td = el(tag, className);
     if (label) td.dataset.label = label;
     const box = el('div', 'cell-box');
-    lines.forEach((line, i) => box.append(el('div', i === 0 ? 'cell-line cell-title' : 'cell-line', line)));
+    lines.forEach((line, i) => {
+      const intensityLine = /^(輕鬆 |強 |接跑用說話測試|沒填騎車瓦數)/.test(line);
+      const cls = i === 0 ? 'cell-line cell-title' : intensityLine ? 'cell-line cell-intensity' : 'cell-line';
+      box.append(el('div', cls, line));
+    });
     td.append(box);
     return td;
   }
@@ -86,7 +102,12 @@
       tr.append(splitCell);
       for (const d of w.days) {
         const keys = TriWhy.whyKeys(w, d);
-        const td = cell('td', `day-cell kind-${TriCalc.dayKind(d)}`, TriCalc.dayLines(d, state.distance), `週${d.day}`);
+        const td = cell(
+          'td',
+          `day-cell kind-${TriCalc.dayKind(d)}`,
+          TriCalc.dayLines(d, state.distance, state.intensity && state.intensity.zones),
+          `週${d.day}`
+        );
         if (keys.length) {
           td.tabIndex = 0;
           td.setAttribute('role', 'button');
@@ -163,9 +184,92 @@
     $('cut-long').textContent = state.distance === '113' ? TriWhy.TEXT.cut113 : state.distance === '226' ? TriWhy.TEXT.cut226 : '';
   }
 
+  function readIntensityForm() {
+    return {
+      swimMin: $('swim-min').value,
+      swimSec: $('swim-sec').value,
+      runMin: $('run-min').value,
+      runSec: $('run-sec').value,
+      ftp: $('ftp').value,
+      ftpFrom20: $('ftp-20').checked,
+      wkg: $('wkg').value,
+      kg: $('kg').value,
+      runHrMax: $('run-hr').value,
+      bikeLthr: $('bike-hr').value,
+    };
+  }
+
+  function writeIntensityForm(saved) {
+    if (!saved) return;
+    $('swim-min').value = saved.swimMin || '';
+    $('swim-sec').value = saved.swimSec || '';
+    $('run-min').value = saved.runMin || '';
+    $('run-sec').value = saved.runSec || '';
+    $('ftp').value = saved.ftp || '';
+    $('ftp-20').checked = !!saved.ftpFrom20;
+    $('wkg').value = saved.wkg || '';
+    $('kg').value = saved.kg || '';
+    $('run-hr').value = saved.runHrMax || '';
+    $('bike-hr').value = saved.bikeLthr || '';
+  }
+
+  function persistIntensity(form) {
+    const saved = TriIntensity.serializeForm(form);
+    const empty = !saved.swimMin && !saved.swimSec && !saved.runMin && !saved.runSec && !saved.ftp && !saved.ftpFrom20 && !saved.wkg && !saved.kg && !saved.runHrMax && !saved.bikeLthr;
+    try {
+      if (empty) localStorage.removeItem(TriIntensity.STORAGE_KEY);
+      else localStorage.setItem(TriIntensity.STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      /* 無痕模式寫不進去時，仍只在本次計算使用 */
+    }
+  }
+
+  function loadIntensity() {
+    try {
+      const raw = localStorage.getItem(TriIntensity.STORAGE_KEY);
+      if (!raw) return;
+      writeIntensityForm(JSON.parse(raw));
+    } catch (e) {
+      /* 讀不到就當沒填 */
+    }
+  }
+
+  function clearIntensity() {
+    INTENSITY_FIELDS.forEach((id) => {
+      $(id).value = '';
+    });
+    $('ftp-20').checked = false;
+    try {
+      localStorage.removeItem(TriIntensity.STORAGE_KEY);
+    } catch (e) {
+      /* ignore */
+    }
+    render();
+  }
+
+  function applyIntensity() {
+    const form = readIntensityForm();
+    persistIntensity(form);
+    const parsed = TriIntensity.parseInputs(form);
+    const usable = !!(parsed.zones.swim || parsed.zones.run || parsed.zones.bike || parsed.zones.runHr || parsed.zones.bikeHr);
+    state.intensity = usable ? parsed : null;
+    $('intensity-alert').textContent = parsed.errors.join(' ');
+    $('intensity-alert').classList.toggle('hidden', !parsed.errors.length);
+    $('intensity-warn').textContent = parsed.warnings.join(' ');
+    $('intensity-warn').classList.toggle('hidden', !parsed.warnings.length);
+    $('intensity-summary').classList.toggle('hidden', !usable);
+    const list = $('intensity-summary-list');
+    list.replaceChildren();
+    if (usable) {
+      TriIntensity.zoneSummaryLines(parsed.zones).forEach((line) => list.append(el('li', '', line)));
+    }
+    return parsed;
+  }
+
   function render() {
     syncButtons();
     fillCopy();
+    const intensity = applyIntensity();
     const dayCheck = TriCalc.validateDays(state.distance, state.count, state.days);
     const gate = TriCalc.canBuildPlan(state.distance, state.prereq[state.distance]);
     const check = !dayCheck.ok ? dayCheck : gate;
@@ -196,6 +300,9 @@
       state.distance === '226' ? TriWhy.TEXT.medical226 : '',
       spec().needsPrereq ? `開始前基礎：${spec().prereq}` : '',
       TriWhy.TEXT.raceWeek,
+      state.intensity ? TriWhy.TEXT.intensityEstimate : '',
+      state.intensity ? TriWhy.TEXT.intensityStrong : '',
+      state.intensity ? TriIntensity.zoneSummaryLines(state.intensity.zones).join(' ') : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -248,7 +355,15 @@
       render();
     });
     $('btn-print').addEventListener('click', () => window.print());
-    $('btn-excel').addEventListener('click', () => TriExcel.download(state.distance, state.count, state.days));
+    $('btn-excel').addEventListener('click', () =>
+      TriExcel.download(state.distance, state.count, state.days, state.intensity)
+    );
+    $('btn-clear-intensity').addEventListener('click', clearIntensity);
+    INTENSITY_FIELDS.forEach((id) => {
+      $(id).addEventListener('input', render);
+    });
+    $('ftp-20').addEventListener('change', render);
+    loadIntensity();
     $('why-close').addEventListener('click', closeWhy);
     $('why-modal').addEventListener('click', (e) => {
       if (e.target === $('why-modal')) closeWhy();
@@ -256,6 +371,13 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeWhy();
     });
+    if (location.search || location.hash) {
+      try {
+        history.replaceState(null, '', location.pathname);
+      } catch (e) {
+        /* file:// 可能不允許改網址；成績本來就不寫進網址 */
+      }
+    }
     render();
   }
 

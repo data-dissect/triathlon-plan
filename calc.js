@@ -397,15 +397,27 @@
     return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
   }
 
-  /** 畫面與 Excel 共用的每日文字 */
-  function dayLines(d, distance) {
+  /** 畫面與 Excel 共用的每日文字。intensityZones 有值時，在輕鬆／強旁附估計配速、瓦數或心率。 */
+  function dayLines(d, distance, intensityZones) {
     const km = (DISTANCES[distance] || DISTANCES['51.5']).kmLabel;
     if (d.race) return ['比賽', km];
     if (!d.parts.length) return ['休息'];
-    return d.parts.map((p, i) => {
+    const intensity =
+      intensityZones &&
+      (typeof TriIntensity !== 'undefined'
+        ? TriIntensity
+        : typeof require === 'function'
+          ? require('./intensity.js')
+          : null);
+    const lines = [];
+    d.parts.forEach((p, i) => {
       const arrow = d.brick && i > 0 ? '→ 接' : '';
-      return `${arrow}${SPORT_NAMES[p.sport]} ${p.min} 分${p.strong ? '・強' : ''}`;
+      lines.push(`${arrow}${SPORT_NAMES[p.sport]} ${p.min} 分${p.strong ? '・強' : ''}`);
+      if (intensity && intensityZones) {
+        lines.push(...intensity.sessionIntensityLines(p, d, i, intensityZones));
+      }
     });
+    return lines;
   }
 
   function dayKind(d) {

@@ -3,6 +3,7 @@
   const isNode = typeof module !== 'undefined' && module.exports;
   const calc = isNode ? require('./calc.js') : globalThis.TriCalc;
   const why = isNode ? require('./why.js') : globalThis.TriWhy;
+  const intensityApi = isNode ? require('./intensity.js') : globalThis.TriIntensity;
   const xlsx = isNode ? require('./xlsx.js') : null;
 
   const text = (v, style) => ({ v, style: style || 'text' });
@@ -23,9 +24,17 @@
     return Math.max(minHeight, 8 + lines * 16);
   }
 
-  function parseArgs(a, b, c) {
-    if (typeof a === 'string' && calc.DISTANCES[a]) return { distance: a, count: b, chosen: c };
-    return { distance: '51.5', count: a, chosen: b };
+  function parseArgs(a, b, c, d) {
+    if (typeof a === 'string' && calc.DISTANCES[a]) return { distance: a, count: b, chosen: c, intensity: d || null };
+    return { distance: '51.5', count: a, chosen: b, intensity: c && !Array.isArray(c) ? c : d || null };
+  }
+
+  function zonesFromIntensity(intensity) {
+    if (!intensity) return null;
+    if (intensity.zones) return intensity.filled === false ? null : intensity.zones;
+    if (intensity.swim || intensity.run || intensity.bike || intensity.runHr || intensity.bikeHr) return intensity;
+    const parsed = intensityApi.parseInputs(intensity);
+    return parsed.filled ? parsed.zones : null;
   }
 
   function filenameFor(distance) {
@@ -33,11 +42,12 @@
     return distance === '226' ? '三鐵226公里賽前最後12週課表.xlsx' : `三鐵${spec.id}公里12週課表.xlsx`;
   }
 
-  function buildSheets(a, b, c) {
-    const { distance, count, chosen } = parseArgs(a, b, c);
+  function buildSheets(a, b, c, d) {
+    const { distance, count, chosen, intensity } = parseArgs(a, b, c, d);
+    const zones = zonesFromIntensity(intensity);
     const spec = calc.DISTANCES[distance];
-    const header = ['週次', '總時數', '游', '騎', '跑', ...calc.DAY_NAMES.map((d) => `週${d}`)];
-    const scheduleCols = [18, 12, 8, 8, 8, ...Array(7).fill(15)];
+    const header = ['週次', '總時數', '游', '騎', '跑', ...calc.DAY_NAMES.map((day) => `週${day}`)];
+    const scheduleCols = [18, 12, 8, 8, 8, ...Array(7).fill(zones ? 22 : 15)];
     const rows = [{ height: 24, cells: header.map((h) => text(h, 'header')) }];
     for (const w of calc.buildPlan(distance, count, chosen)) {
       const weekText = calc.weekLines(w).join('\n');
@@ -47,7 +57,9 @@
         text(calc.formatHm(w.totals.swim)),
         text(calc.formatHm(w.totals.bike)),
         text(calc.formatHm(w.totals.run)),
-        ...w.days.map((d) => text(calc.dayLines(d, distance).join('\n'), calc.dayKind(d) === 'easy' ? 'text' : calc.dayKind(d))),
+        ...w.days.map((day) =>
+          text(calc.dayLines(day, distance, zones).join('\n'), calc.dayKind(day) === 'easy' ? 'text' : calc.dayKind(day))
+        ),
       ];
       rows.push({ height: rowHeight(cells, scheduleCols, 36), cells });
     }
@@ -61,6 +73,7 @@
       ['身體狀況', why.TEXT.medical],
       ['天數與門檻', why.TEXT.longer],
       ['設計說明', why.TEXT.design],
+      ['我的強度', `${why.TEXT.intensityLead}${why.TEXT.intensityEstimate}${why.TEXT.intensityStrong}${why.TEXT.intensitySources}${why.TEXT.intensityNoBikeFromRun}${why.TEXT.intensityPrivacy}`],
       ['比賽週', why.TEXT.raceWeek],
       ['少一天怎麼辦', `${why.TEXT.cutOrder}${why.TEXT.cutFloor}（頻道設計）`],
     ];
@@ -76,6 +89,9 @@
         why.hours226Text(calc.formatHm(Math.round(calc.planAverageMinutes('226', count, chosen))), count),
       ]);
       info.push(['226 健康檢查', why.TEXT.medical226]);
+    }
+    if (zones) {
+      for (const line of intensityApi.zoneSummaryLines(zones)) info.push(['強度估計', line]);
     }
     info.push(
       ['為什麼：天數', why.daysWhy(distance).text],
@@ -108,14 +124,14 @@
     ];
   }
 
-  function buildBytes(a, b, c) {
+  function buildBytes(a, b, c, d) {
     const build = xlsx ? xlsx.buildXlsxBytes : globalThis.buildXlsxBytes;
-    return build(buildSheets(a, b, c));
+    return build(buildSheets(a, b, c, d));
   }
 
-  function download(a, b, c) {
-    const { distance } = parseArgs(a, b, c);
-    const blob = new Blob([buildBytes(a, b, c)], {
+  function download(a, b, c, d) {
+    const { distance } = parseArgs(a, b, c, d);
+    const blob = new Blob([buildBytes(a, b, c, d)], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
     const url = URL.createObjectURL(blob);
